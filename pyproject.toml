@@ -4,3 +4,13 @@ pythonpath = ["."]
 
 [tool.coverage.run]
 source = ["concerto_dev", "concerto_patch"]
+
+[tool.pysayme]
+roots = ["."]
+requirements = "requirements.txt"
+strict-roots = true
+strict-reasons = true
+vectorize = true
+
+[tool.pysayme.exclude]
+"build/**" = "toolchains and emulator sources tools.sh downloads, gitignored"
