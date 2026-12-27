@@ -1,9 +1,9 @@
-FROM python:3.12-bookworm AS tools
+FROM python:3.15-bookworm AS tools
 WORKDIR /work
 COPY tools.sh .
 RUN ./tools.sh && rm -rf build/tools/prosystem/.git
 
-FROM python:3.12-bookworm
+FROM python:3.15-bookworm
 WORKDIR /work
 ENV OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2
 COPY requirements.txt requirements-dev.txt ./
