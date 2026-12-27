@@ -11,6 +11,7 @@ Tools and notes for writing Atari 7800 games and applications that run on a
 | [docs/firmware-patch.md](docs/firmware-patch.md) | two faults in firmware 0.98, and a patch for them |
 | [docs/flashing.md](docs/flashing.md) | load firmware over USB, or restore a Concerto that no longer starts |
 | [docs/banking.md](docs/banking.md) | write a 128K program with 16K of RAM for a Concerto |
+| [docs/pokey.md](docs/pokey.md) | play on a POKEY at `$0450` |
 | [docs/simulator.md](docs/simulator.md) | run a program against the firmware's own code |
 | [docs/cartridge-test.md](docs/cartridge-test.md) | a menu of tests of a cartridge's RAM and banks |
 | [docs/references.md](docs/references.md) | 7800 documents, tools and emulators |
@@ -23,7 +24,7 @@ compiler, git and curl:
 ```bash
 pip install -r requirements.txt
 ./tools.sh                      # llvm-mos, 7800sign, a test emulator and firmware 0.98, in build/tools
-python3 -m concerto_dev.cart    # build/banks.a78 and build/carttest.a78, signed
+python3 -m concerto_dev.cart    # banks.a78, carttest.a78 and pokey.a78, signed, in build
 python3 -m concerto_dev.simulator build/tools/hbios_concerto_0.98.bin build/banks.a78
 ```
 

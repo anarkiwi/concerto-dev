@@ -33,6 +33,8 @@ large game room for its data and MARIA a place for its lists. The wiki's
 
 ## What the Concerto changes
 
+A [POKEY at `$0450`](pokey.md) needs indexed stores.
+
 It changes a program as it loads it: the first `SEI` becomes a `CLI`, the IRQ vector is changed, and it
 puts code at `$FF80`. Leave the IRQ to it, and `$FF80-$FFF7` alone, which is where the signature is. To
 keep interrupts off, set the flag another way, as `roms/screen.h` does.
