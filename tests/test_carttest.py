@@ -7,10 +7,10 @@ import pytest
 
 from concerto_dev import cart as build
 from concerto_dev.prosystem import Console
+from tests import screens
 
-CORE = build.TOOLS / "prosystem/prosystem_libretro.so"
 CART_TYPE, TV_TYPE, HEADER = 54, 57, 128
-TEXT_ROWS, COLUMNS, FIRST_TEST, DETAIL = 18, 20, 2, 17
+TEXT_ROWS, FIRST_TEST, DETAIL = 18, 2, 17
 BOOTED, ALL_RUN, ONE_RUN = 30, 2400, 400
 # RETRO_DEVICE_ID_JOYPAD numbers.
 FIRE, SELECT, UP, DOWN, LEFT, RIGHT, RESET = 0, 2, 4, 5, 6, 7, 9
@@ -38,9 +38,7 @@ STORE_BANK = bytes([0x8D, 0x00, 0x80, 0x60])
 @pytest.fixture(scope="module", name="cart")
 def built_cart(tmp_path_factory):
     """The built cartridge, made in a directory of its own."""
-    with pytest.MonkeyPatch.context() as patch:
-        patch.setattr(build, "BUILD", tmp_path_factory.mktemp("build"))
-        return build.build_test().read_bytes()
+    return screens.built(build.build_test, tmp_path_factory)
 
 
 @pytest.fixture(name="play")
@@ -52,7 +50,7 @@ def player():
         image = bytearray(cart)
         for at, value in (patch or {}).items():
             image[at] = value
-        consoles.append(Console(CORE, bytes(image)))
+        consoles.append(Console(screens.CORE, bytes(image)))
         consoles[-1].run(BOOTED)
         return consoles[-1]
 
@@ -71,10 +69,7 @@ def press(console, button, times=1):
 
 def screen(console):
     """The rows of text on the screen."""
-    ram = bytes(console.memory[0x1800:0x2040])
-    start = ram.index(bytes((ord(c) - 32) * 2 for c in "CART TEST 4"))
-    text = "".join(chr(b // 2 + 32) for b in ram[start : start + TEXT_ROWS * COLUMNS])
-    return [text[i : i + COLUMNS].rstrip() for i in range(0, len(text), COLUMNS)]
+    return screens.rows(bytes(console.memory[0x1800:0x2040]), "CART TEST 4", TEXT_ROWS)
 
 
 def results(console):
@@ -211,13 +206,12 @@ def test_patches_are_shown(cart, play):
     console.run(3)
     console.pressed = set()
     console.run(ONE_RUN)
-    ram = bytes(console.memory[0x1800:0x2040])
-    text = "".join(chr(b // 2 + 32) for b in ram)
+    text = screens.text(bytes(console.memory[0x1800:0x2040]))
     rows = text[text.index("80 0001020304050607") :]
-    assert rows[14 * COLUMNS :].startswith("F0 7071727374757677")
+    assert rows[14 * screens.COLUMNS :].startswith("F0 7071727374757677")
     vectors = cart[-8:].hex().upper()
-    assert rows[15 * COLUMNS :].startswith(f"F8 {vectors}")
-    assert rows[16 * COLUMNS :].startswith("C03C D000  ")
+    assert rows[15 * screens.COLUMNS :].startswith(f"F8 {vectors}")
+    assert rows[16 * screens.COLUMNS :].startswith("C03C D000  ")
     console.memory[0xC000:0x10000] = np.frombuffer(cart[-build.BANK_SIZE :], np.uint8)
     press(console, LEFT)
     assert screen(console) == before
