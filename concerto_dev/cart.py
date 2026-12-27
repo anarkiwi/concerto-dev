@@ -13,7 +13,7 @@ HERE = Path(__file__).resolve().parent.parent
 ROMS, BUILD = HERE / "roms", HERE / "build"
 TOOLS = BUILD / "tools"
 BANK_SIZE, BANKS = 0x4000, 8
-SUPERGAME, RAM_AT_4000 = 0x02, 0x04
+SUPERGAME, RAM_AT_4000, POKEY_AT_0450 = 0x02, 0x04, 0x40
 JOYSTICK = 1
 FIRST_GLYPH, GLYPHS = 0x20, 64
 # The page that tells the banks apart, and what it is filled with but for the number.
@@ -126,10 +126,11 @@ def mark_last(program):
     mark(program[None], np.array([BANKS - 1]))
 
 
-def write(name, title, rom):
-    """Write build/``name``.a78, a SuperGame with 16K of RAM at $4000, and return its path."""
+def write(name, title, rom, extra=0):
+    """Write build/``name``.a78, a SuperGame with 16K of RAM at $4000 and what ``extra`` adds to its
+    type, and return its path."""
     cart = BUILD / f"{name}.a78"
-    cart.write_bytes(header(title, len(rom), SUPERGAME | RAM_AT_4000) + rom)
+    cart.write_bytes(header(title, len(rom), SUPERGAME | RAM_AT_4000 | extra) + rom)
     return cart
 
 
@@ -144,9 +145,16 @@ def build_example():
     return write("banks", "Concerto banks", example_banks(compile_program("banks")))
 
 
+def build_pokey():
+    """The example of a POKEY at $0450; build/pokey-emulator.a78 has the header emulators need."""
+    rom = example_banks(compile_program("pokey"))
+    write("pokey-emulator", "Concerto POKEY", rom, POKEY_AT_0450)
+    return write("pokey", "Concerto POKEY", rom)
+
+
 def main():
-    """Builds both cartridges."""
-    for build in (build_test, build_example):
+    """Builds the cartridges."""
+    for build in (build_test, build_example, build_pokey):
         print(build())
 
 

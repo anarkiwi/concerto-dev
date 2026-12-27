@@ -11,7 +11,8 @@ For each cartridge it prints:
 
 - the longest run of CPU cycles at `$4000-$7FFF` or from `$C000` with a bank other than 0, which is what
   the [second fault](firmware-patch.md#the-arm-jumps-out-of-its-program) needs. With 0 it cannot happen;
-- for each speed of the ARM, `lost at cycle N` where the firmware left its own code, or `keeps going`.
+- for each speed of the ARM, `lost at cycle N` where the firmware left its own code, or `keeps going`;
+- if the program uses a [POKEY at `$0450`](pokey.md#testing), when the firmware has its line up.
 
 The ARM's speed is not known, and whether the fault strikes depends on it, so try several, and some
 hundred thousand cycles.

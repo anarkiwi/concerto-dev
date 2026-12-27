@@ -7,11 +7,13 @@ $8000-$BFFF on the bus and drops them for all else. This finds when a fault in i
 import argparse
 import re
 import struct
+from collections import namedtuple
 from contextlib import suppress
 from dataclasses import dataclass
 from pathlib import Path
 
 import capstone
+import numpy as np
 from jennings import MPU  # pylint: disable=no-name-in-module
 from tqdm import tqdm
 
@@ -33,6 +35,10 @@ ENTRY, PORTS = 0x40000370, 0x3FFFC000
 PIN, SET, CLR, MASK = (PORTS + at for at in (0x14, 0x18, 0x1C, 0x10))
 LINES, POKEY, MEMORY = 0x70, 1 << 7, 1 << 29
 WRITE, IN_WINDOW = 1 << 30, 1 << 2
+POKEY_AT = range(0x0450, 0x0460)
+# An access to it in cycle ``cycle``, and when its line went up and down, in cycles from the start
+# of that one. NaN if the line is not up when the cycle ends, or not down when the record does.
+Access = namedtuple("Access", "cycle address write up down")
 
 CONDITIONS = {
     "": lambda n, z, c: True,
@@ -374,27 +380,84 @@ def watch(cycles, timing):
     return sample
 
 
+def running(firmware, cycles, timing):
+    """``(loop, scale)``: the firmware's loop on the buses, and its cycles in one of the CPU's."""
+    loop, sample = Loop(firmware, None), watch(cycles, timing)
+
+    def pins(time):
+        word = sample(time)
+        return word ^ IN_WINDOW if loop.out & POKEY else word
+
+    loop.pins = pins
+    return loop, CPU_CYCLE * timing.arm_mhz / 1000
+
+
 def lost(firmware, cycles, timing):
     """The CPU cycle at which the firmware jumps out of its own code, or None."""
-    found = Loop(firmware, None)
-    sample = watch(cycles, timing)
-
-    def polarity(time):
-        word = sample(time)
-        return word ^ IN_WINDOW if found.out & POKEY else word
-
-    found.pins = polarity
-    scale = CPU_CYCLE * timing.arm_mhz / 1000
+    loop, scale = running(firmware, cycles, timing)
     end = len(cycles) * scale
     with tqdm(total=int(end), unit="cycle", desc="ARM", mininterval=1) as progress:
-        while found.time < end:
-            before = found.time
+        while loop.time < end:
+            before = loop.time
             for _ in range(500):
-                if found.regs[15] not in found.code:
-                    return int(found.time / scale)
-                found.step()
-            progress.update(found.time - before)
+                if loop.regs[15] not in loop.code:
+                    return int(loop.time / scale)
+                loop.step()
+            progress.update(loop.time - before)
     return None
+
+
+def pokey_edges(firmware, cycles, timing):
+    """``(ups, downs)``: when the firmware raises and drops POKEY's line, in CPU cycles.
+
+    ValueError if the firmware is lost.
+    """
+    loop, scale = running(firmware, cycles, timing)
+    up, found = 0, ([], [])
+    with tqdm(total=len(cycles), unit="cycle", desc="POKEY", mininterval=1) as progress:
+        while loop.time < len(cycles) * scale:
+            if loop.regs[15] not in loop.code:
+                raise ValueError(f"the firmware is lost at cycle {loop.time / scale}")
+            loop.step()
+            if (loop.out & POKEY) != up:
+                up ^= POKEY
+                found[0 if up else 1].append(loop.time / scale)
+                progress.update(int(loop.time / scale) - progress.n)
+    return tuple(np.array(times) for times in found)
+
+
+def pokey_accesses(firmware, cycles, timing):
+    """An ``Access`` for each of ``cycles`` that has one of POKEY's addresses."""
+    found = [
+        (at, *cycle[:3]) for at, cycle in enumerate(cycles) if cycle[0] in POKEY_AT
+    ]
+    if not found:
+        return []
+    ups, downs = (
+        np.append(times, np.nan) for times in pokey_edges(firmware, cycles, timing)
+    )
+    begins = np.array([at for at, *_ in found])
+    last = np.searchsorted(ups[:-1], begins + 1) - 1  # -1, which is NaN, for none
+    down = downs[np.searchsorted(downs[:-1], np.nan_to_num(ups[last]))]
+    held = ~(down < begins + 1)
+    up, down = (np.where(held, times, np.nan) - begins for times in (ups[last], down))
+    return [
+        Access(at, address, write, *times)
+        for (at, address, _, write), *times in zip(found, up.tolist(), down.tolist())
+    ]
+
+
+def pokey_wait(accesses):
+    """How far into the cycle that counts, the last of a run at one address, the line comes up at
+    the latest. NaN if it does not in one."""
+    following = accesses[1:] + [None]
+    return np.max(
+        [
+            one.up
+            for one, after in zip(accesses, following)
+            if after is None or after[:2] != (one.cycle + 1, one.address)
+        ]
+    )
 
 
 def exposed(cycles):
@@ -421,6 +484,11 @@ def main():
         for mhz in options.mhz:
             at = lost(firmware, cycles, Timing(mhz))
             print(f"  {mhz:g} MHz:", f"lost at cycle {at}" if at else "keeps going")
+            found = [] if at else pokey_accesses(firmware, cycles, Timing(mhz))
+            if found:
+                print(
+                    f"    POKEY's line is up {pokey_wait(found):.2f} into a cycle at the latest"
+                )
 
 
 if __name__ == "__main__":
