@@ -1,0 +1,8 @@
+-r requirements.txt
+clang-format==23.1.8
+black>=26.1
+pylint>=4.0
+pysayme>=0.15.0
+pytest>=8.0
+pytest-cov>=6.0
+pytest-xdist>=3.6
