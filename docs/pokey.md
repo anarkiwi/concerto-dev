@@ -1,8 +1,11 @@
 # A POKEY on a Concerto
 
 POKEY is Atari's sound chip with four voices. Some 7800 cartridges have one, and a Concerto can have one
-fitted. This is how to find it, write to it and test that, in a 128K program with 16K of RAM. `roms/pokey.h`
-has the code and `roms/pokey.c` a cartridge that uses it.
+fitted. This is how to write to it, and test that, in a 128K program with 16K of RAM. `roms/pokey.h` has the
+code and `roms/pokey.c` a cartridge that uses it.
+
+**At `$0450` a Concerto's POKEY can be written but not read, so a program cannot find it.** Let the player
+choose.
 
 Each statement here has one of these sources:
 
@@ -11,24 +14,22 @@ Each statement here has one of these sources:
 | **firmware** | the code of firmware 0.98, run by the [simulator](simulator.md) with [the patch](firmware-patch.md) |
 | **source** | the source of an emulator or of 7800basic |
 | **computed** | follows from the chip's counters |
-| **console** | seen on a real one |
-
-**`$0450` in a 128K cartridge with RAM has not been confirmed on a console yet.** What is below about it comes
-from the firmware and the simulator.
+| **console** | seen on a standard Concerto with the patched firmware, in a PAL console |
+| **forum** | posts of 7800 developers on AtariAge |
 
 ## Which address
 
 | Address | [Header](https://7800.8bitdev.org/index.php/A78_Header_Specification), bytes 53 and 54 | |
 |---|---|---|
 | `$4000` | `$0001` | for cartridges without RAM there. A standard Concerto plays such a game (console) |
-| `$0450` | `$0040` | leaves `$4000` to the RAM, so the one for 128K with RAM |
+| `$0450` | `$0040` | leaves `$4000` to the RAM, so the one for 128K with RAM. Writes are heard, reads fail (console) |
 | `$0440`, `$0800` | `$0400`, `$8000` | not looked at here |
 
 ## The header
 
 The Concerto chooses its program for the bus by the cartridge type. The one for a SuperGame with RAM, type
 `$0006`, handles a POKEY at `$0450` whether or not the header has its bit (firmware). What the menu does with
-that bit is not known here.
+that bit is not known here. With type `$0006` and indexed stores, tunes play at `$0450` (console).
 
 So keep `$0006` for the Concerto if your program works with it, and give emulators a file of their own with
 `$0046`. `build_pokey` in `concerto_dev/cart.py` writes both, `pokey.a78` and `pokey-emulator.a78`.
@@ -40,7 +41,8 @@ plain `sta $0450` that is late: a quarter of the cycle or more has gone, and som
 in that cycle at all (firmware).
 
 An indexed store reads the same address in the cycle before, as long as it stays in the page. That read
-raises the line, and the write finds it up:
+raises the line, and the write finds it up. Tunes written so are heard (console); plain stores were not tried
+there:
 
 ```
         ldx #1
@@ -56,11 +58,24 @@ raises the line, and the write finds it up:
 
 ## Reading
 
-A plain `lda $045A` is as late as a plain store. `inc $0450,x` reads the address twice, and the second read
-counts. It sets Zero if RANDOM was `$FF`, which is all that finding the chip needs. What it writes goes to
-SKREST, which only clears flags of the serial port (source).
+A Concerto does not give a program what it reads at `$0450`, only at `$4000`
+([forum](https://forums.atariage.com/topic/314640-concerto-firmware-thread/page/46/)). On a console the search
+below found nothing, on a cartridge whose POKEY then played (console). The line was up in time for its reads
+(firmware), so that is not the reason.
 
-## Finding it
+So on a Concerto:
+
+- **Let the player choose** between POKEY and TIA, and play something on the chip when they do. They hear at
+  once if it is wrong.
+- **Do not leave POKEY out because a search failed.** 7800basic also skips its search if the program names the
+  address (source).
+
+## Finding it elsewhere
+
+Other cartridges and some emulators can be read. A plain `lda $045A` is as late as a plain store where the
+line is raised in software. `inc $0450,x` reads the address twice, and the second read counts. It sets Zero if
+RANDOM was `$FF`, which is all that a search needs. What it writes goes to SKREST, which only clears flags of
+the serial port (source).
 
 `pokey_rounds` does this 128 times, before the picture is on:
 
@@ -82,9 +97,6 @@ Why it takes that much:
 [7800basic](https://github.com/7800-devtools/7800basic/blob/master/includes/pokeysound.asm) asks for four
 reads of `$FF` in reset and then one of four that is not (source). That is shorter, and one bad read in reset
 hides the chip.
-
-Let the player change the choice, and play something on the chip when they do. They hear at once if it is
-wrong, and you do not depend on the search.
 
 ## Pitch
 
@@ -121,12 +133,13 @@ Below 0 is before the cycle begins, which is what you want; `nan` is an access w
 last cycle of each access, and only what the program does in the time that is run, so give `--cycles` enough
 for it to play something. `simulator.pokey_accesses` has the times of each access.
 
-It cannot tell whether a board has its POKEY at `$0450`, or how much of a cycle the chip needs.
+It cannot tell what a board does with an access: it has the line up for reads that fail on a console.
 
 ## On the console
 
-1. Load `build/pokey.a78`.
-2. `FOUND` and a scale: the board answers at `$0450`.
-3. `NOT FOUND` and a scale: writes work, and the search is wrong. `ROUNDS` is how many of the 128, `80` in
-   hexadecimal, were right.
-4. `NOT FOUND` and silence: nothing answers at `$0450`.
+Load `build/pokey.a78`, which plays a scale whatever its search says. This cartridge has not been tried on a
+console; the results above are from a game that has the same search and stores.
+
+- A scale: writes work. `NOT FOUND` is what to expect on a Concerto.
+- Silence: nothing answers at `$0450`. Concertos of 2016 need an
+  [upgrade](https://7800.8bitdev.org/index.php/Concerto) for it.
