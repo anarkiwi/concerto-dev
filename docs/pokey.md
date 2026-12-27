@@ -15,7 +15,7 @@ Each statement here has one of these sources:
 | **source** | the source of an emulator or of 7800basic |
 | **computed** | follows from the chip's counters |
 | **console** | seen on a standard Concerto with the patched firmware, in a PAL console |
-| **forum** | posts of 7800 developers on AtariAge |
+| **forum** | posts of 7800 developers on AtariAge, as a web search quotes them |
 
 ## Which address
 
@@ -58,8 +58,7 @@ there:
 
 ## Reading
 
-A Concerto does not give a program what it reads at `$0450`, only at `$4000`
-([forum](https://forums.atariage.com/topic/314640-concerto-firmware-thread/page/46/)). On a console the search
+A Concerto does not give a program what it reads at `$0450`, only at `$4000` (forum). On a console the search
 below found nothing, on a cartridge whose POKEY then played (console). The line was up in time for its reads
 (firmware), so that is not the reason.
 

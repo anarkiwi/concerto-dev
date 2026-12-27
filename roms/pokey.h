@@ -6,6 +6,9 @@
 // its page reads the same address in the cycle before, so the line is up in
 // time. MARIA must not come between the two: use these only while she draws
 // nothing.
+//
+// A Concerto gives nothing to read at $0450, so there the search fails though
+// the chip plays: let the player choose.
 #ifndef POKEY_H
 #define POKEY_H
 #include <stdbool.h>
