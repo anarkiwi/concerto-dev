@@ -25,3 +25,12 @@ jobs:
       - uses: actions/checkout@v7
       - run: docker build -t concerto-loader loader
       - run: timeout 60 docker run --rm concerto-loader | grep "Harmony Cart not detected"
+  ci:
+    if: always()
+    needs: [test, loader]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
