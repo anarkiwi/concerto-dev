@@ -8,13 +8,18 @@ import subprocess
 from pathlib import Path
 
 import numpy as np
+from retrochipformat import layout
 
 HERE = Path(__file__).resolve().parent.parent
 ROMS, BUILD = HERE / "roms", HERE / "build"
 TOOLS = BUILD / "tools"
 BANK_SIZE, BANKS = 0x4000, 8
-SUPERGAME, RAM_AT_4000, POKEY_AT_0450 = 0x02, 0x04, 0x40
-JOYSTICK = 1
+A78 = layout("a78")
+SUPERGAME, RAM_AT_4000, POKEY_AT_0450 = (
+    A78.bits["cart_type"][bit]
+    for bit in ("supergame", "supergame_ram_4000", "pokey_450")
+)
+JOYSTICK = A78.values["controllers"]["joystick_7800"]
 FIRST_GLYPH, GLYPHS = 0x20, 64
 # The page that tells the banks apart, and what it is filled with but for the number.
 ID_PAGE, ID = 0x3E00, 0xB0
@@ -39,15 +44,14 @@ def font_pages(glyphs):
 
 def header(title, size, cart_type):
     """The 128 bytes of an A78 header, version 3."""
-    head = bytearray(128)
-    head[0] = 3
-    head[1:17] = b"ATARI7800".ljust(16, b"\0")
-    head[17:49] = title.encode("ascii").ljust(32, b"\0")
-    head[49:53] = size.to_bytes(4, "big")
-    head[53:55] = cart_type.to_bytes(2, "big")
-    head[55] = head[56] = JOYSTICK
-    head[100:128] = b"ACTUAL CART DATA STARTS HERE"
-    return bytes(head)
+    return A78.records["header"].pack(
+        version=3,
+        title=title.encode("ascii"),
+        size=size,
+        cart_type=cart_type,
+        controllers=(JOYSTICK, JOYSTICK),
+        end_magic=b"ACTUAL CART DATA STARTS HERE",
+    )
 
 
 def mark(banks, numbers):

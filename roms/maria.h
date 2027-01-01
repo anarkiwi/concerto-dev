@@ -1,33 +1,27 @@
 // Atari 7800 registers and the fields of MARIA's display lists.
 #ifndef MARIA_H
 #define MARIA_H
+#include "a7800.h"
 #include <stdint.h>
 
 #define REG(address) (*(volatile uint8_t *)(address))
-#define INPT4 REG(0x0C)
-#define SWCHA REG(0x280)
-#define SWCHB REG(0x282)
-#define BACKGRND REG(0x20)
-#define PALETTE(p, c) REG(0x20 + 4 * (p) + (c))
-#define WSYNC REG(0x24)
-#define MSTAT REG(0x28)
-#define DPPH REG(0x2C)
-#define DPPL REG(0x30)
-#define CHARBASE REG(0x34)
-#define CTRL REG(0x3C)
+#define INPT4 REG(A7800_INPT4)
+#define SWCHA REG(A7800_SWCHA)
+#define SWCHB REG(A7800_SWCHB)
+#define BACKGRND REG(A7800_BACKGRND)
+#define PALETTE(p, c) REG(A7800_BACKGRND + 4 * (p) + (c))
+#define WSYNC REG(A7800_WSYNC)
+#define MSTAT REG(A7800_MSTAT)
+#define DPPH REG(A7800_DPPH)
+#define DPPL REG(A7800_DPPL)
+#define CHARBASE REG(A7800_CHARBASE)
+#define CTRL REG(A7800_CTRL)
 #define BANK REG(0x8000)
 
 enum {
   INPT4_UP = 0x80,
-  SWCHA_RIGHT = 0x80,
-  SWCHA_LEFT = 0x40,
-  SWCHA_DOWN = 0x20,
-  SWCHA_UP = 0x10,
-  SWCHB_RESET = 0x01,
-  SWCHB_SELECT = 0x02,
-  MSTAT_VBLANK = 0x80,
-  CTRL_DMA_160 = 0x50, // DMA on, two-byte characters, 160A/B
-  CTRL_DMA_OFF = 0x60,
+  // DMA on, two-byte characters, 160A/B
+  CTRL_DMA_160 = CTRL_DMA_ON | CTRL_WIDE_CHARACTERS,
   ZONE_INTERRUPT = 0x80,  // first byte of a zone: NMI when it is done
   MODE_CHARACTERS = 0x60, // second byte of a five-byte header, 160A
 };
