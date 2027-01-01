@@ -2,3 +2,5 @@ capstone>=5.0.9
 jennings>=0.58.0
 numpy>=2.5.5
 tqdm>=4.70.2
+retrochipformat>=0.3.0
+retrochipmap>=0.2.0

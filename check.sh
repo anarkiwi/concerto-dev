@@ -1,6 +1,7 @@
 #!/bin/sh
 # Every check that a change has to pass.
 set -eu
+./registers.sh --check
 clang-format --style=LLVM --dry-run --Werror roms/*.c roms/maria.h roms/screen.h
 black --check .
 pylint concerto_dev concerto_patch.py tests

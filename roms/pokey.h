@@ -11,17 +11,11 @@
 // the chip plays: let the player choose.
 #ifndef POKEY_H
 #define POKEY_H
+#include "a7800.h"
 #include <stdbool.h>
 #include <stdint.h>
 
 enum {
-  POKEY_AUDF1 = 0x00, // the channels' dividers and controls, in turn
-  POKEY_AUDC1 = 0x01,
-  POKEY_AUDCTL = 0x08,
-  POKEY_SKCTL = 0x0F,
-  POKEY_PURE = 0xA0, // AUDC: a square wave; the volume is the low four bits
-  SKCTL_RESET = 0,
-  SKCTL_RUN = 3,
   POKEY_ROUNDS = 128,
 };
 

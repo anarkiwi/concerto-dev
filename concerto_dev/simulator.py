@@ -15,12 +15,15 @@ from pathlib import Path
 import capstone
 import numpy as np
 from jennings import MPU  # pylint: disable=no-name-in-module
+from retrochipmap import atari7800
 from tqdm import tqdm
 
 HEADER, BANK = 128, 0x4000
-CPU_CYCLE = 1e9 / 1789772
+CPU_CYCLE = 1e9 / (atari7800.NTSC_COLOUR_HZ // 2)
 LISTS = 0x40F0
-MSTAT, CTRL, DMA_ON, INPUTS = 0x28, 0x3C, 0x50, (0x0C, 0x280, 0x282)
+MSTAT, CTRL = atari7800.MSTAT, atari7800.CTRL
+DMA_ON = atari7800.CTRL_DMA_ON | atari7800.CTRL_WIDE_CHARACTERS
+INPUTS = atari7800.INPT4, atari7800.SWCHA, atari7800.SWCHB
 # In CPU cycles from the first line shown: a frame, its vertical blank, the interrupts.
 LINE, VIEW = 113.5, range(44, 236)
 FRAME, BLANK, INTERRUPTS = (
